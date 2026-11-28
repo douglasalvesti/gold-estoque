@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191d1a">
+  <meta name="description" content="Gold Estoque: controle simples de aparelhos, com cadastro, consulta, edição e exclusão, inclusive offline.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Gold Estoque</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">Ir para o conteúdo</a>
+  <aside class="sidebar" aria-label="Navegação principal">
+    <a href="#inicio" class="brand"><span class="brand-mark" aria-hidden="true">g.</span><span>gold<span class="brand-light">estoque</span><small>CONTROLE EM SUAS MÃOS</small></span></a>
+    <p class="nav-caption">SEU ESPAÇO</p>
+    <nav id="desktop-nav"></nav>
+    <div class="sidebar-bottom"><span class="small-dot" aria-hidden="true"></span> Seu estoque acompanha você.<p>Feito para simplificar o dia a dia.</p><span class="version">GOLD ESTOQUE / v1.0</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><a class="mobile-brand" href="#inicio"><span class="brand-mark" aria-hidden="true">g.</span>gold<span>estoque</span></a><span class="topbar-label">PAINEL DO ESTOQUE</span><div class="topbar-right"><span id="connection" class="connection"><i></i> Online</span><button class="avatar" id="about-shortcut" aria-label="Sobre o Gold Estoque">G</button></div></header>
+    <main id="main" tabindex="-1" aria-busy="true"><p class="loading">Abrindo seu estoque…</p></main>
+    <footer class="workspace-footer"><span>Gold Estoque</span><span>Seus dados ficam salvos neste navegador.</span></footer>
+  </div>
+  <nav id="mobile-nav" class="mobile-nav" aria-label="Navegação do aplicativo"></nav>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description"><div class="dialog-icon" aria-hidden="true">!</div><h2 id="delete-title">Excluir este aparelho?</h2><p id="delete-description"></p><p class="muted">Essa ação remove o registro do seu estoque.</p><div class="dialog-actions"><button type="button" class="button secondary" id="cancel-delete">Cancelar</button><button type="button" class="button danger" id="confirm-delete">Excluir aparelho</button></div></dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-top"><span class="brand-mark" aria-hidden="true">g.</span><button class="icon-button" id="close-about" aria-label="Fechar informações">×</button></div><p class="eyebrow">SIMPLES. PRÁTICO. SEU.</p><h2 id="about-title">Sobre o Gold Estoque</h2><p>Um aplicativo para pequenos vendedores de celulares acompanharem seus aparelhos disponíveis e vendidos.</p><h3>Salvo no seu dispositivo</h3><p>Os registros são armazenados no banco local deste navegador (IndexedDB). Eles continuam aqui ao fechar e abrir o app. Cada navegador tem seu próprio estoque. Limpar os dados do site também apaga os registros.</p><h3>Leve para a tela inicial</h3><p id="install-help">No Android, use o menu do navegador e procure “Instalar aplicativo”. No iPhone, abra no Safari e use Compartilhar → Adicionar à Tela de Início.</p><button class="button primary" id="install-button" hidden>Instalar aplicativo</button><h3>Funciona offline</h3><p>Depois do primeiro acesso com internet, aguarde a confirmação de disponibilidade offline. Você poderá consultar, cadastrar, editar e excluir aparelhos mesmo sem conexão.</p><p class="author">Desenvolvido por Douglas Alves<br>Programação para Dispositivos Móveis · CEUB · 2026</p></dialog>
+  <noscript>Ative o JavaScript para usar o Gold Estoque.</noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
