@@ -62,7 +62,7 @@ function renderHome() {
   main.innerHTML = title('VISÃO GERAL', 'Seu estoque,<br><span>sob controle.</span>', 'Mais clareza para cuidar de cada aparelho.', `<a class="button primary" href="#cadastro">${icon('plus')} Novo aparelho</a>`) + `
     <section class="metrics" aria-label="Resumo do estoque"><article class="metric"><span class="metric-icon">${icon('phone')}</span><p>Aparelhos disponíveis</p><strong>${String(available.length).padStart(2,'0')}</strong><small>Prontos para a próxima venda</small></article><article class="metric"><span class="metric-icon">${icon('check')}</span><p>Aparelhos vendidos</p><strong>${String(sold).padStart(2,'0')}</strong><small>Registros marcados como vendidos</small></article><article class="metric metric-value"><span class="metric-icon">${icon('trend')}</span><p>Valor do estoque disponível</p><strong>${money(available.reduce((sum,item) => sum + item.precoCentavos, 0))}</strong><small>Soma dos preços dos aparelhos disponíveis</small></article></section>
     <div class="home-columns"><section class="recent panel"><div class="section-heading"><div><p class="eyebrow">TUDO EM ORDEM</p><h2>Últimos aparelhos</h2></div><a class="text-link" href="#estoque">Ver estoque ${icon('arrow')}</a></div>${items.length ? `<div class="recent-items">${items.slice(0,3).map((item)=>`<a class="recent-item" href="#edicao/${encodeURIComponent(item.id)}">${phoneArt(item)}<div class="recent-detail"><strong>${escape(item.modelo)}</strong><span>${escape(item.armazenamento)} GB · ${escape(item.cor)}</span>${badge(item)}</div><span class="recent-price">${money(item.precoCentavos)}${icon('arrow')}</span></a>`).join('')}</div>` : `<div class="empty-state"><span class="empty-icon">${icon('box')}</span><h3>Seu estoque começa aqui.</h3><p>Cadastre o primeiro aparelho e mantenha<br>as informações sempre à mão.</p><a class="button secondary" href="#cadastro">Adicionar primeiro aparelho ${icon('arrow')}</a></div>`}</section>
-    <aside class="welcome-card"><span class="welcome-number">01 / SIMPLIFIQUE</span><div class="welcome-art" aria-hidden="true"><span></span><span></span><span></span></div><h2>Um lugar para<br>cada aparelho.</h2><p>Cadastre, acompanhe e atualize seu estoque em poucos toques.</p><div class="welcome-foot">${icon('shield')} Salvo no seu dispositivo</div></aside></div>
+    <aside class="welcome-card"><span class="welcome-number">01 / SIMPLIFIQUE</span><div class="welcome-art" aria-hidden="true"><span></span><span></span><span></span></div><h2>Um lugar para<br>cada aparelho.</h2><p>Cadastre, acompanhe e atualize seu estoque em poucos toques.</p><div class="welcome-foot">${icon('shield')} Salvo no seu estoque</div></aside></div>
     <div class="offline-note">${icon('check')} <span id="offline-state">Preparando o uso offline…</span></div>`;
   updateOfflineState();
 }
@@ -93,7 +93,7 @@ function renderForm(item) {
   <div class="field-row">${field('condicao','Condição',`<select id="condicao" name="condicao" required>${['Lacrado','Seminovo'].map((v)=>`<option ${data.condicao===v?'selected':''}>${v}</option>`).join('')}</select>`)}${field('preco','Preço de venda',`<div class="price-input"><span>R$</span><input id="preco" name="preco" type="text" inputmode="decimal" placeholder="0,00" maxlength="15" value="${data.precoCentavos?(data.precoCentavos/100).toFixed(2).replace('.',','):''}" required></div>`)}</div>
   ${field('status','Disponibilidade',`<select id="status" name="status" required><option value="disponivel" ${data.status==='disponivel'?'selected':''}>Disponível para venda</option><option value="vendido" ${data.status==='vendido'?'selected':''}>Vendido</option></select>`)}
   </div><p class="form-error" id="form-error" role="alert" hidden></p><div class="form-actions"><a class="button secondary" href="#estoque">Cancelar</a><button class="button primary" type="submit">${icon('check')} ${editing?'Salvar alterações':'Salvar aparelho'}</button></div></form>
-  <aside class="form-note"><span class="note-icon">${icon('phone')}</span><p class="eyebrow">CADA DETALHE CONTA</p><h2>Informação certa.<br>Venda mais simples.</h2><p>Modelo, cor e armazenamento ajudam você a encontrar o aparelho ideal para cada cliente.</p><div class="note-divider"></div><p>${icon('shield')} Os dados ficam salvos neste navegador, mesmo depois de fechar o aplicativo.</p><small>Para usar em outro dispositivo, faça um novo cadastro. Este app não sincroniza os estoques entre aparelhos.</small></aside></div>`;
+  <aside class="form-note"><span class="note-icon">${icon('phone')}</span><p class="eyebrow">CADA DETALHE CONTA</p><h2>Informação certa.<br>Venda mais simples.</h2><p>Modelo, cor e armazenamento ajudam você a encontrar o aparelho ideal para cada cliente.</p><div class="note-divider"></div><p>${icon('shield')} Os dados são salvos no banco do estoque após a confirmação do envio.</p><small>Este navegador mantém a identificação do seu estoque. Em outro navegador, será criado um estoque separado.</small></aside></div>`;
   $('#preco').addEventListener('input', (event) => event.target.setCustomValidity(''));
   $('#preco').addEventListener('blur', () => { const cents=parsePrice($('#preco').value); if(Number.isInteger(cents)&&cents>0) $('#preco').value=(cents/100).toFixed(2).replace('.',','); });
   $('#device-form').addEventListener('submit', (event) => saveForm(event,item));
@@ -122,12 +122,14 @@ async function saveForm(event,item) {
   const fields={ modelo,cor,precoCentavos,armazenamento:$('#armazenamento').value,condicao:$('#condicao').value,status:$('#status').value };
   const button=form.querySelector('[type="submit"]');button.disabled=true;
   try {
-    if(item) await inventory.update(item.id,fields); else await inventory.create(fields);
-    items=await inventory.list();query='';filter='todos';
+    const saved=item?await inventory.update(item.id,fields):await inventory.create(fields);
+    items=[saved,...items.filter(entry=>entry.id!==saved.id)];query='';filter='todos';
+    let refreshed=true;
+    try { items=await inventory.list(); } catch { refreshed=false; }
     channel?.postMessage('changed');
-    toast(item?'Alterações salvas com sucesso.':'Aparelho cadastrado com sucesso.');
+    const message=item?'Alterações salvas com sucesso.':'Aparelho cadastrado com sucesso.';
+    toast(refreshed?message:message+' Recarregue para atualizar a lista completa.');
     location.hash='estoque';
-    navigator.storage?.persist?.().catch(()=>{});
   } catch(error) {
     $('#form-error').hidden=false;$('#form-error').textContent='Não foi possível salvar. '+error.message;button.disabled=false;
   }
@@ -172,8 +174,13 @@ $('#confirm-delete').addEventListener('click',async()=>{
   if(!pendingDelete)return;
   const button=$('#confirm-delete');button.disabled=true;
   try {
-    await inventory.delete(pendingDelete.id);items=await inventory.list();channel?.postMessage('changed');pendingDelete=null;
-    $('#delete-dialog').close();await renderRoute();toast('Aparelho excluído com sucesso.');
+    await inventory.delete(pendingDelete.id);
+    items=items.filter(item=>item.id!==pendingDelete.id);pendingDelete=null;
+    let refreshed=true;
+    try { items=await inventory.list(); } catch { refreshed=false; }
+    channel?.postMessage('changed');
+    $('#delete-dialog').close();await renderRoute();
+    toast(refreshed?'Aparelho excluído com sucesso.':'Aparelho excluído. Recarregue para atualizar a lista completa.');
   } catch(error) {toast('Não foi possível excluir o aparelho. '+error.message);}
   finally {button.disabled=false;}
 });
@@ -188,21 +195,22 @@ window.addEventListener('online',updateConnection);window.addEventListener('offl
 async function updateOfflineState() {
   const element=$('#offline-state');
   if(!element)return;
-  if(!('serviceWorker' in navigator)){element.textContent='Seus registros estão salvos neste navegador.';return;}
-  if(navigator.serviceWorker.controller)element.textContent='Pronto para usar. Inclusive offline.';
-  else element.textContent='Preparando o uso offline…';
+  element.textContent='Conectado ao seu estoque. Use internet para consultar e salvar os aparelhos.';
 }
 if('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(updateOfflineState).catch(()=>{ const element=$('#offline-state');if(element)element.textContent='Uso offline indisponível neste navegador. Seus registros seguem salvos.'; });
+  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(updateOfflineState).catch(updateOfflineState);
   navigator.serviceWorker.addEventListener('controllerchange',updateOfflineState);
 }
 window.addEventListener('beforeinstallprompt',(event)=>{event.preventDefault();installPrompt=event;$('#install-button').hidden=false;});
 $('#install-button').addEventListener('click',async()=>{if(!installPrompt)return;await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('#install-button').hidden=true;});
 window.addEventListener('hashchange',()=>{renderRoute().then(()=>main.querySelector('h1')?.focus({preventScroll:true})).catch(showError);});
-channel?.addEventListener('message',async()=>{items=await inventory.list();if(!location.hash.startsWith('#edicao')&&location.hash!=='#cadastro')await renderRoute();});
+channel?.addEventListener('message',async()=>{
+  try { items=await inventory.list();if(!location.hash.startsWith('#edicao')&&location.hash!=='#cadastro')await renderRoute(); }
+  catch { toast('Não foi possível atualizar o estoque. Verifique a conexão.'); }
+});
 function showError(error) {
   main.setAttribute('aria-busy','false');
-  main.innerHTML=`<section class="panel error-panel"><h1>Não foi possível abrir o estoque.</h1><p>Verifique se este navegador permite armazenar os dados do aplicativo e tente novamente.</p><p>${escape(error.message)}</p><button class="button primary" id="retry">Tentar novamente</button></section>`;
+  main.innerHTML=`<section class="panel error-panel"><h1>Não foi possível abrir o estoque.</h1><p>Verifique a conexão com a internet e tente novamente.</p><p>${escape(error.message)}</p><button class="button primary" id="retry">Tentar novamente</button></section>`;
   $('#retry').addEventListener('click',()=>location.reload());
 }
 try { items=await inventory.list();await renderRoute(); } catch(error) { showError(error); }
